@@ -59,8 +59,5 @@ After setup and seeding, set `FLASK_SECRET_KEY` in the PowerShell session and ru
 
 The tests exercise the selected vulnerability cases and related hardening. They use only the local Flask test client. They may create temporary marker files in this project folder and remove them after checking.
 
-## Assessment note
 
-Use the original vulnerable source as the “before” implementation and this folder as the “after” implementation. Keep your own screenshots, terminal outputs, exploit scripts and AI Fluency declaration with your submission. Describe only results you personally rerun and observe.
 
-Remember to include the CCT assessment cover page, Harvard references, and the compulsory AI Fluency declaration in your submission.
