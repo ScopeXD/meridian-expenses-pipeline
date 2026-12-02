@@ -9,6 +9,7 @@ From this folder:
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 ```
 
 Generate a fresh secret for this local run and start the app:
@@ -30,7 +31,24 @@ Open `http://127.0.0.1:5000`. Sample accounts remain the same:
 | `achen` | `Summer2026` | finance |
 | `admin` | `admin` | admin |
 
-The seed script now stores salted password hashes. It recreates the sample database, so run it only when you intend to reset the local sample data.
+The seed script stores salted password hashes and recreates the sample database when run. It allows the initial creation of `expenses.db` if it does not exist. By default, it refuses to overwrite an existing `expenses.db` to help prevent accidental data loss. To deliberately reset the default database, temporarily authorize seeding:
+
+```powershell
+$env:ALLOW_DEFAULT_DB_SEED = "1"
+.\.venv\Scripts\python.exe seed.py
+Remove-Item Env:\ALLOW_DEFAULT_DB_SEED
+```
+For an isolated database, set `DB_PATH` before running the seed script:
+
+```powershell
+$env:DB_PATH = "$PWD\test_expenses.db"
+.\.venv\Scripts\python.exe seed.py
+```
+Remove the environment variable when finished:
+
+```powershell
+Remove-Item Env:\DB_PATH -ErrorAction SilentlyContinue
+```
 
 ## Security changes
 
@@ -59,5 +77,14 @@ After setup and seeding, set `FLASK_SECRET_KEY` in the PowerShell session and ru
 
 The tests exercise the selected vulnerability cases and related hardening. They use only the local Flask test client. They may create temporary marker files in this project folder and remove them after checking.
 
+### Automated tests
+
+The project also includes pytest-based smoke tests. Tests use an isolated temporary database to avoid modifying the project's default database.
+
+Run the tests using:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -v
+```
 
 
