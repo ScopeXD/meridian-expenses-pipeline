@@ -1,4 +1,4 @@
-﻿"""Create the local teaching database with fictitious sample data."""
+"""Create the local teaching database with fictitious sample data."""
 
 import os
 import sqlite3
@@ -13,7 +13,11 @@ DB = Path(os.environ.get("DB_PATH", str(DEFAULT_DB)))
 def seed_database(db_path=DB):
     """Create sample data at db_path; guard the real default database."""
     db_path = Path(db_path).resolve()
-    if db_path == DEFAULT_DB and os.environ.get("ALLOW_DEFAULT_DB_SEED") != "1":
+    if (
+    db_path == DEFAULT_DB
+    and db_path.exists()
+    and os.environ.get("ALLOW_DEFAULT_DB_SEED") != "1"
+):
         raise RuntimeError(
             "Refusing to seed expenses.db. Set DB_PATH to an isolated path, "
             "or ALLOW_DEFAULT_DB_SEED=1 for a deliberate reset."
