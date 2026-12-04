@@ -2,99 +2,217 @@
 
 ## 1. Purpose
 
-This document explains the security checks used in the Meridian Expenses pipeline and the reasons for the decisions made when setting their thresholds.
+This document records the security checks selected for the Meridian Expenses CI/CD pipeline and explains the decisions behind their use.
 
-The aim is to identify security issues during development and make sure that important findings are not overlooked.
+The pipeline is intended to identify security issues early, prevent known serious issues from reaching the main branch and make sure that accepted risks are recorded rather than silently ignored.
 
-## 2. Security Checks
+## 2. Team and responsibilities
 
-### 2.1 Bandit
+For this project, I have assumed a small team with the following responsibilities:
 
-Bandit scans the Python application for common security issues.
+| Role | Responsibility |
+|---|---|
+| Application developer | Fixes application vulnerabilities and maintains the Flask application |
+| Security engineer | Reviews scanner findings, checks false positives and manages accepted risks |
+| DevOps engineer | Maintains GitHub Actions, permissions and branch protection |
+| QA engineer | Maintains regression tests and verifies application behaviour |
+| Technical lead / risk owner | Approves security exceptions and decides whether remaining risks are acceptable |
 
-- HIGH severity findings fail the job.
-- LOW and MEDIUM severity findings are reported as warnings.
+In a smaller team, one person may carry more than one responsibility. However, security exceptions should still receive an explicit review and approval.
 
-This allows serious findings to block the pipeline while lower-severity findings remain visible for review.
+## 3. Security objectives
 
-### 2.2 Semgrep
+The pipeline has five measurable objectives:
 
-Semgrep runs the `p/python` rules against `app.py`, `seed.py` and `security_regression_tests.py`.
+1. Run all five security checking jobs for every pull request targeting the main branch.
+2. Prevent MEDIUM/HIGH severity and MEDIUM/HIGH confidence Bandit findings from passing the Bandit job.
+3. Prevent findings returned by the selected Semgrep rules from passing the Semgrep job.
+4. Prevent known vulnerable runtime dependencies from passing the dependency audit.
+5. Require all ordinary regression tests to pass, with only the documented OQ-04 expected failure permitted.
 
-Any finding from the selected rules causes the job to fail. Semgrep is used alongside Bandit because the tools can identify different patterns, although some findings may overlap.
+The longer-term target is zero confirmed secrets in Git history and zero unresolved blocking findings before a change is merged.
 
-### 2.3 pip-audit
+## 4. Tool selection and decisions
 
-pip-audit checks project dependencies for known vulnerabilities.
+The tools were selected based on their purpose, coverage of the known CA1 weaknesses, findings from the original application and the amount of overlap or noise observed.
 
-- Vulnerabilities in runtime dependencies fail the job.
-- Vulnerabilities in development dependencies generate warnings.
-- An audit or parsing error also fails the dependency job.
+The figures below come from the Block 5 scan log and retained reports. Recall is measured against the nine known CA1 vulnerability categories.
 
-Runtime dependencies are important because they are used by the application. Development dependencies are checked as well, but their findings are reported separately.
+### 4.1 Bandit – Keep
 
-The Flask 3.0.3 advisory identified during the earlier assessment remains in the initial baseline. It has not been silently excluded from the scan.
+Bandit was retained because it detected four of the nine known CA1 weaknesses, giving 44.4% recall.
 
-### 2.4 Gitleaks
+The original application produced 15 raw alerts. After reviewing them, the findings included five CA1 detection alerts representing four distinct weaknesses, four duplicates, two genuine issues outside the CA1 categories, three test-code findings and one additional hard-coded-key finding.
 
-Gitleaks scans the repository history for exposed credentials and secrets.
+The remediated application produced five findings, all in the regression test script rather than the application files.
 
-Any detected secret fails the job. This is important because credentials accidentally committed to a repository could allow unauthorised access to systems or data.
+The current CI threshold blocks findings with MEDIUM/HIGH severity and MEDIUM/HIGH confidence.
 
-### 2.5 Regression Tests
+For the original application and seed files, the current threshold would block seven of the twelve alerts and report five as warnings.
 
-The test job runs pytest and the existing security regression test script.
+The threshold does have a limitation. B608 at `app.py:59`, which identifies the login SQL injection, has MEDIUM severity but LOW confidence. It is therefore a warning rather than a blocking finding. B608 at `app.py:107` is also a warning. The threshold is retained to reduce lower-confidence alerts, but it does not block every SQL injection finding.
 
-Normal test failures block the job. The OQ-04 test is the one documented exception.
+B108 at `app.py:105` is a blocking alert under this rule. Its deployment exploitability remains unconfirmed because the required shared temporary-directory and symlink/race conditions have not been established.
 
-Under Section 6.2 of the Access Control & Business Rules Policy, OQ-04 is an accepted known gap because the current claims data model does not contain a date field for monthly CSV export filtering.
+### 4.2 Semgrep – Keep
 
-The test remains visible as an expected failure using `pytest.mark.xfail(strict=True)`.
+Semgrep was retained because it detected three of the nine CA1 weaknesses, giving 33.3% recall.
 
-This means:
-- An expected failure is reported as XFAIL and does not fail pytest.
-- If the test unexpectedly passes, it is reported as XPASS(strict) and pytest exits with a failure.
-- Any other ordinary test failure continues to block the job.
+The original scan produced eight alerts:
+- Three distinct CA1 detections.
+- Four duplicate alerts.
+- One additional Flask debug-mode finding.
 
-No other test failures are excluded under this exception.
+The remediated scan produced zero findings.
 
-## 3. Final Security Gate
+The CI workflow uses the `p/python` configuration against `app.py`, `seed.py` and `security_regression_tests.py`.
 
-The final Security gate collects the results of the five checking jobs:
+Every finding returned by the selected CI rules causes the job to fail. This is a deliberately strict decision: the project prefers to review and resolve findings before merging rather than silently allow them through based on severity alone.
 
-- Regression tests
-- Bandit
-- Semgrep
-- Dependency audit
-- Gitleaks
+The trade-off is that overlapping or lower-priority findings can also block the job. The original scan contained four duplicate alerts, so this approach can increase review effort.
 
-The final gate fails if any required job fails, is cancelled or is skipped.
+The original JSON report does not record the exact configuration used to produce it. Therefore, the Block 5 recall figure is historical scan evidence and should not be presented as a verified recall measurement for the exact CI configuration.
 
-The OQ-04 expected failure is handled within pytest as described above. It does not create a general exception for other test failures.
+Semgrep retrieves its registry rules at runtime. Pinning the Semgrep executable version does not by itself freeze the ruleset. A future improvement would be to use a reviewed and version-controlled rules configuration.
 
-## 4. Workflow Triggers and Permissions
+### 4.3 pip-audit – Keep
 
-The workflow runs in the following situations:
+pip-audit was retained because dependency vulnerabilities are not covered by application-level SAST tools.
 
-- When a pull request is opened or updated.
-- When changes are pushed to the `main` branch.
-- On a weekly schedule.
-- When the workflow is started manually.
+The requirements scan identified two vulnerability entries in Flask 3.0.3, representing one unique advisory. The full installed environment scan identified ten entries across four packages: Flask, MCP, OpenTelemetry API and wcmatch.
 
-The weekly schedule runs the full workflow, including the tests and security scans.
+It detected none of the nine CA1 application-level weaknesses. This is expected because pip-audit checks third-party dependencies rather than application code.
 
-The workflow uses read-only repository content permissions. The third-party GitHub Actions are pinned to specific commit SHAs.
+Runtime dependency findings block the pipeline. Development dependency findings are reported as warnings, while audit execution or parsing errors fail the job.
 
-## 5. CodeQL Decision
+### 4.4 Gitleaks – Keep
 
-CodeQL was considered during the pipeline design but was not included in the final six-job workflow.
+Gitleaks was retained to detect exposed credentials and secrets in the repository.
 
-Bandit and Semgrep already provide static analysis for the Python application. The other jobs cover dependency vulnerabilities, secret detection and regression testing.
+The original vulnerable application, remediated working folder after excluding `.venv`, and Git history all returned zero findings.
 
-For this project, the selected tools were considered sufficient for the intended checks without adding another scanning tool to maintain.
+The first remediated scan produced 208 third-party dependency matches because `.venv` was included. After excluding that directory, the scan returned zero findings.
 
-## 6. Branch Protection
+Gitleaks detected none of the nine CA1 application weaknesses. Its purpose is secret detection, not application vulnerability detection.
 
-The workflow has a final Security gate that provides one overall result for the five checking jobs.
+A controlled fake secret should be used in a separate isolated test to demonstrate that the secret-detection gate can detect a positive result.
 
-Repository branch protection settings have not been verified. Therefore, this document does not claim that GitHub currently prevents direct pushes or blocks merges when the Security gate fails.
+### 4.5 Regression tests – Keep
+
+The test job was retained to check whether existing security fixes continue to work after changes.
+
+The latest local security regression run completed with 20 out of 20 checks passing. Pytest reported one passed test and one expected failure.
+
+OQ-04 remains a strict expected failure because the current claims data model does not contain a claim date field for monthly CSV filtering.
+
+### 4.6 CodeQL – Do not include at this stage
+
+CodeQL was considered but not included in the current pipeline.
+
+Bandit and Semgrep already provide static analysis for the Python files in scope. Adding CodeQL would introduce another scanning tool to configure and maintain.
+
+No CodeQL scan was performed, so no recall or precision figure is available for comparison. This is a scope and maintenance decision, not evidence that CodeQL is less effective.
+
+## 5. Bandit and Semgrep gate behaviour
+
+### Bandit
+
+A finding blocks the Bandit job when both conditions are met:
+
+- Severity is MEDIUM or HIGH.
+- Confidence is MEDIUM or HIGH.
+
+Findings with LOW severity or LOW confidence are reported as warnings.
+
+This means the login SQL injection finding at `app.py:59` does not block the build. The finding is still visible and must be considered during manual review.
+
+### Semgrep
+
+Any finding returned by the configured `p/python` rules causes the Semgrep job to fail.
+
+This is stricter than the Bandit threshold. It was chosen to avoid allowing findings through without review, although duplicate findings can increase the amount of triage required.
+
+## 6. Dependency decision: Flask 3.0.3
+
+The requirements scan identified two entries for Flask 3.0.3. Both entries relate to one unique advisory:
+
+- PYSEC-2026-2151
+- CVE-2026-27205
+- GHSA-68rp-wp8r-4726
+
+The recommended fixed version identified in the scan evidence is Flask 3.1.3 or later.
+
+The advisory concerns Flask's handling of the `Vary: Cookie` response header when the session is accessed in certain ways. The application contains the affected session-membership check.
+
+However, the available evidence does not establish whether the actual deployment uses a caching proxy with the required behaviour or whether the relevant responses have suitable cache-control headers. The deployment exploitability is therefore conditional and unconfirmed.
+
+The decision is to keep the runtime dependency finding blocking. It will not be suppressed simply because deployment conditions have not been verified.
+
+Flask 3.0.3 was retained for the initial pipeline baseline to demonstrate that pip-audit could detect an existing dependency issue. That baseline test has now been completed.
+
+The next action is to upgrade Flask to version 3.1.3 or later in a separate change, run the regression tests and verify that the dependency audit no longer reports the advisory.
+
+**The pull request must not be merged while this runtime dependency finding remains unresolved.**
+
+## 7. Accepted findings and suppression process
+
+A finding must not be ignored or suppressed simply to make the pipeline pass.
+
+If a finding is proposed for acceptance, it must be recorded in a security exception register, for example `docs/security-exceptions.md`.
+
+Each record must contain:
+
+- Scanner and finding identifier.
+- Affected file and line or rule.
+- Explanation of why the finding is accepted.
+- Evidence supporting the decision.
+- Risk and any compensating control.
+- Named owner or responsible role.
+- Approval date.
+- Review or expiry date.
+
+The technical lead or risk owner must approve the exception.
+
+An accepted finding must be reviewed again on its review date or when the affected code, dependency or deployment changes.
+
+An expired exception must return to normal triage. No permanent suppression is permitted without a new review.
+
+The OQ-04 expected failure is handled separately through the documented strict XFAIL test and its existing risk record. It is not a general suppression of test failures.
+
+## 8. Python version and reproducibility
+
+The hosted GitHub Actions workflow uses Python 3.12. Local testing has been performed using Python 3.14.5.
+
+These environments are not identical, so the local results alone do not prove that the hosted environment will behave in exactly the same way.
+
+Python 3.12 is retained as the current hosted CI baseline. The workflow must be validated on GitHub Actions, and a local Python 3.12 test run should be used when checking compatibility between the two environments.
+
+Semgrep's registry configuration is also retrieved at runtime. The executable version is pinned, but the selected rules should be reviewed and version-controlled if stronger reproducibility is required.
+
+## 9. Additional workflow hardening
+
+The workflow uses read-only repository content permissions and pins its GitHub Actions to specific commit SHAs.
+
+An additional hardening improvement is to set `persist-credentials: false` on each checkout step where later steps do not need authenticated Git operations. This prevents the checkout token from being retained in the local Git configuration.
+
+## 10. Final security gate
+
+The final Security gate depends on five jobs:
+
+- Regression tests.
+- Bandit.
+- Semgrep.
+- Dependency audit.
+- Gitleaks.
+
+The gate fails if any required job fails, is cancelled or is skipped.
+
+OQ-04 remains the only documented expected test failure. It does not create an exception for any other test.
+
+## 11. Branch protection
+
+The workflow provides a final Security gate result, but repository branch protection has not yet been verified.
+
+The intended configuration is to require pull requests, require the Security gate check, block force pushes and branch deletion, and define an explicit bypass policy.
+
+The policy must not claim that these protections are active until the GitHub repository settings have been configured and checked.
