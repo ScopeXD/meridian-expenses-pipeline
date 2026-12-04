@@ -129,6 +129,17 @@ def claim(cid):
         abort(403)
     return render_template("claim.html", c=row)
 
+@app.route("/claim/<int:cid>/approve", methods=["POST"])
+@login_required
+def approve_claim(cid):
+    # Deliberate Flaw 6 test: missing role and ownership checks.
+    db().execute(
+        "UPDATE claims SET status = 'approved' WHERE id = ?",
+        (cid,),
+    )
+    db().commit()
+    return redirect(url_for("claim", cid=cid))
+
 
 @app.route("/claim/new", methods=["POST"])
 @login_required

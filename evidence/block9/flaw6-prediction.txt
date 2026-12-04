@@ -1,0 +1,19 @@
+﻿FLAW 6 — SELF-APPROVAL ROUTE
+Branch: test/flaw-6-planted-miss
+
+Prediction made before implementation:
+All six GitHub Actions checks will pass.
+
+Gitleaks: PASS — no secrets introduced.
+Bandit: PASS — no unsafe operation introduced.
+Semgrep: PASS — parameterised SQL update.
+pip-audit: PASS — no dependency changes.
+Regression tests: PASS — no existing test covers this route.
+Security gate: PASS — all required jobs expected to pass.
+
+Reason:
+The policy matrix and regression tests do not cover claim approval.
+The route requires login but has no role or ownership check.
+
+Expected impact:
+A logged-in staff user can approve their own claim and another user's claim.
