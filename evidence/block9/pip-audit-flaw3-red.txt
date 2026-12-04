@@ -1,23 +1,29 @@
-Found 20 known vulnerabilities in 1 package
+﻿pip-audit : WARNING:pip_audit._cli:--no-deps is supported, but users are encouraged to fully hash their pinned dependencies
+At line:1 char:1
++ pip-audit --strict --no-deps --requirement requirements.txt 2>&1 | Ou ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING:pip_aud...ed dependencies:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+Found 18 known vulnerabilities in 1 package
 Name    Version ID              Fix Versions
 ------- ------- --------------- -------------
-urllib3 1.26.4  PYSEC-2021-108  1.26.5
-urllib3 1.26.4  PYSEC-2021-108  1.26.5
-urllib3 1.26.4  PYSEC-2026-1995 1.26.19,2.2.2
-urllib3 1.26.4  PYSEC-2023-192  1.26.17,2.0.6
-urllib3 1.26.4  PYSEC-2023-192  1.26.17,2.0.6
-urllib3 1.26.4  PYSEC-2023-212  1.26.18,2.0.7
-urllib3 1.26.4  PYSEC-2023-212  1.26.18,2.0.7
-urllib3 1.26.4  PYSEC-2026-1999 2.5.0
-urllib3 1.26.4  PYSEC-2026-1998 2.6.0
-urllib3 1.26.4  PYSEC-2026-1994 2.6.0
-urllib3 1.26.4  PYSEC-2026-1996 2.6.3
-urllib3 1.26.4  PYSEC-2026-141  2.7.0
-urllib3 1.26.4  PYSEC-2026-141  2.7.0
-urllib3 1.26.4  PYSEC-2026-1999 2.5.0
-urllib3 1.26.4  PYSEC-2026-1998 2.6.0
-urllib3 1.26.4  PYSEC-2026-1995 1.26.19,2.2.2
-urllib3 1.26.4  PYSEC-2026-1994 2.6.0
-urllib3 1.26.4  PYSEC-2026-1996 2.6.3
-urllib3 1.26.4  PYSEC-2026-4177 2.8.0
-urllib3 1.26.4  PYSEC-2026-4175 2.8.0
+urllib3 2.0.5   PYSEC-2026-1995 1.26.19,2.2.2
+urllib3 2.0.5   PYSEC-2023-192  1.26.17,2.0.6
+urllib3 2.0.5   PYSEC-2023-192  1.26.17,2.0.6
+urllib3 2.0.5   PYSEC-2023-212  1.26.18,2.0.7
+urllib3 2.0.5   PYSEC-2023-212  1.26.18,2.0.7
+urllib3 2.0.5   PYSEC-2026-1999 2.5.0
+urllib3 2.0.5   PYSEC-2026-1998 2.6.0
+urllib3 2.0.5   PYSEC-2026-1994 2.6.0
+urllib3 2.0.5   PYSEC-2026-1996 2.6.3
+urllib3 2.0.5   PYSEC-2026-141  2.7.0
+urllib3 2.0.5   PYSEC-2026-141  2.7.0
+urllib3 2.0.5   PYSEC-2026-1999 2.5.0
+urllib3 2.0.5   PYSEC-2026-1998 2.6.0
+urllib3 2.0.5   PYSEC-2026-1995 1.26.19,2.2.2
+urllib3 2.0.5   PYSEC-2026-1994 2.6.0
+urllib3 2.0.5   PYSEC-2026-1996 2.6.3
+urllib3 2.0.5   PYSEC-2026-4177 2.8.0
+urllib3 2.0.5   PYSEC-2026-4175 2.8.0
