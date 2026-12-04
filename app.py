@@ -230,7 +230,10 @@ def export():
         as_attachment=True,
         download_name=f"expenses-{month}.csv",
     )
-
+    
+def unsafe_preferences_parser(raw_preferences):
+    """Temporary security-testing fixture. Never use in production."""
+    return eval(raw_preferences)
 
 @app.route("/prefs", methods=["POST"])
 @login_required
