@@ -72,7 +72,7 @@ def login_required(view):
 
 
 def privileged_user():
-    return session.get("role") in {"finance", "admin"}
+    return session.get("role") == "finance"
 
 
 def authorised_for_claim(claim_row):
