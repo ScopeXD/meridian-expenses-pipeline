@@ -56,7 +56,7 @@ B108 at `app.py:105` is a blocking alert under this rule. Its deployment exploit
 
 ### 4.2 Semgrep – Keep
 
-Semgrep was retained because it detected three of the nine CA1 weaknesses, giving 33.3% recall.
+Semgrep was retained because it detected three of the nine known CA1 weaknesses, giving 33.3% recall.
 
 The original scan produced eight alerts:
 - Three distinct CA1 detections.
@@ -134,25 +134,19 @@ This is stricter than the Bandit threshold. It was chosen to avoid allowing find
 
 ## 6. Dependency decision: Flask 3.0.3
 
-The requirements scan identified two entries for Flask 3.0.3. Both entries relate to one unique advisory:
+The initial requirements scan identified two vulnerability entries for Flask 3.0.3, relating to one unique advisory:
 
 - PYSEC-2026-2151
 - CVE-2026-27205
 - GHSA-68rp-wp8r-4726
 
-The recommended fixed version identified in the scan evidence is Flask 3.1.3 or later.
+The scan evidence identified Flask 3.1.3 or later as the fixed version.
 
-The advisory concerns Flask's handling of the `Vary: Cookie` response header when the session is accessed in certain ways. The application contains the affected session-membership check.
+Flask 3.0.3 was kept for the initial pipeline run to confirm that pip-audit could detect the dependency issue. The initial hosted run detected the advisory and correctly failed the dependency audit and final Security gate.
 
-However, the available evidence does not establish whether the actual deployment uses a caching proxy with the required behaviour or whether the relevant responses have suitable cache-control headers. The deployment exploitability is therefore conditional and unconfirmed.
+The dependency was subsequently upgraded to Flask 3.1.3 in a separate remediation change. The local dependency audit then reported no known vulnerabilities, and the regression tests continued to pass.
 
-The decision is to keep the runtime dependency finding blocking. It will not be suppressed simply because deployment conditions have not been verified.
-
-Flask 3.0.3 was retained for the initial pipeline baseline to demonstrate that pip-audit could detect an existing dependency issue. That baseline test has now been completed.
-
-The next action is to upgrade Flask to version 3.1.3 or later in a separate change, run the regression tests and verify that the dependency audit no longer reports the advisory.
-
-**The pull request must not be merged while this runtime dependency finding remains unresolved.**
+This confirmed that the dependency check was working as intended: it detected the original issue and allowed the updated dependency to pass the audit.
 
 ## 7. Accepted findings and suppression process
 
@@ -211,8 +205,8 @@ OQ-04 remains the only documented expected test failure. It does not create an e
 
 ## 11. Branch protection
 
-The workflow provides a final Security gate result, but repository branch protection has not yet been verified.
+A GitHub ruleset named **Block 6 Security Protection** has been activated for the `main` branch.
 
-The intended configuration is to require pull requests, require the Security gate check, block force pushes and branch deletion, and define an explicit bypass policy.
+The ruleset requires changes to be submitted through pull requests and requires the `Security pipeline / Security gate (pull_request)` status check to pass. Force pushes are blocked, branch deletion is restricted, and the bypass list is empty.
 
-The policy must not claim that these protections are active until the GitHub repository settings have been configured and checked.
+The ruleset was tested by attempting a direct push to `main`. GitHub rejected the push with error GH013, confirming that the branch protection rules are enforced.
