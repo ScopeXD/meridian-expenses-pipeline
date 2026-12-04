@@ -1,5 +1,4 @@
 """Local regression checks for the remediated Meridian Expenses app.
-
 Run after installing requirements and running seed.py. The script uses Flask's
 local test client; it does not start a network listener.
 """
@@ -59,7 +58,22 @@ results.append(report("Jane login works", login_response.status_code == 302 and 
 
 home = jane.get("/")
 claim_ids = re.findall(r'href="/claim/(\d+)"', home.get_data(as_text=True))
-results.append(report("Jane sees only her own claim list", set(claim_ids) == {"1", "2"}))
+claim_ids = set(claim_ids)
+
+with app.app_context():
+    import sqlite3
+    with sqlite3.connect(DB) as connection:
+        expected_ids = {
+            str(row[0])
+            for row in connection.execute(
+                "SELECT id FROM claims WHERE user_id = 1"
+            ).fetchall()
+        }
+
+results.append(report(
+    "Jane sees only her own claim list",
+    claim_ids == expected_ids
+))
 
 response = jane.get("/claim/3")
 results.append(report("Cross-user claim access blocked", response.status_code == 403))

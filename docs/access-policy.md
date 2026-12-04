@@ -188,7 +188,7 @@ Implementing monthly filtering would require an appropriate claim date field and
 
 ### 6.3 Baseline Verification Plan
 
-The following tests will be performed against the unmodified CA1 baseline application to establish whether the identified policy discrepancies and known gaps are reproducible before remediation.
+The table below records the planned baseline checks for identified policy discrepancies and the current OQ-04 verification status.
 
 | Rule ID | Baseline verification | Expected evidence | Status |
 |---|---|---|---|
@@ -196,9 +196,13 @@ The following tests will be performed against the unmodified CA1 baseline applic
 | AC-05 | Test whether Admin can download receipts belonging to other users. | Test result and HTTP response evidence. | Pending |
 | AC-07 | Test whether Admin can access CSV export functionality. | Test result and HTTP response evidence. | Pending |
 | BR-01 | Manually test amount inputs: `1e3`, `+5`, `0.001`, ` 5 `, `1_000`, `NaN`, `Infinity`, `-5`, `0`, `5`, and `5.25`. Record whether each input is accepted or rejected. | Input/output results and claim creation outcome. | Pending |
-| OQ-04 | Compare CSV exports generated for two different months to determine whether the selected month affects the exported claims. | CSV outputs and automated test result. Expected known-gap failure. | Pending |
+| OQ-04 | Compare CSV exports generated for two different months to determine whether the selected month affects the exported claims. | CSV outputs and automated test result. Expected known-gap failure. | XFAIL (`1 passed, 1 xfailed in 2.39s`) |
 
-The results of these checks will be recorded using actual observed behaviour. Screenshots, test outputs and exported files will be retained as baseline evidence for comparison with the remediated application.
+The OQ-04 check is implemented in `tests/test_oq04_export_month_filtering.py` as `test_oq04_monthly_export_filters_claims`. It logs in as Finance, obtains CSV exports for September and October 2026, and compares their claim rows. Pytest reported the test as XFAIL because the current export does not filter claims by month. The full local pytest result was `1 passed, 1 xfailed in 2.39s`.
+
+The test uses `pytest.mark.xfail(strict=True)`. A temporary control test confirmed that an unexpected pass with this setting is reported as `XPASS(strict)` and exits pytest with status 1; the control test was removed after the check. Other tests remain ordinary blocking tests.
+
+The results of the remaining baseline checks will be recorded using actual observed behaviour. Screenshots, test outputs and exported files will be retained as baseline evidence for comparison with the remediated application.
 
 ---
 
