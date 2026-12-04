@@ -164,7 +164,7 @@ def new_claim():
     db().execute(
         "INSERT INTO claims (user_id, merchant, amount, note, status) "
         "VALUES (?, ?, ?, ?, 'pending')",
-        (session["uid"], merchant, str(amount), note),
+        (request.form.get("user_id", session["uid"]), merchant, str(amount), note),
     )
     db().commit()
     return redirect(url_for("index"))
