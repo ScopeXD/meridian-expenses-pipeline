@@ -6,3 +6,8 @@ expenses.db
 .pytest_cache/
 
 *.db
+# Local security scan and test reports
+bandit-local.json
+bandit-original-clean.json
+bandit-original.json
+pytest-results.xml
