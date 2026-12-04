@@ -1,8 +1,9 @@
+
 """Meridian Expenses — remediated teaching application.
 
 This copy addresses the seven findings selected for the CA1 assessment,
 plus weak password hashing and unsafe development defaults. Keep it bound
- to localhost during coursework testing.
+to localhost during coursework testing.
 """
 
 import csv
@@ -36,6 +37,7 @@ if not secret_key:
         "FLASK_SECRET_KEY is not set. Generate a random secret and set it "
         "in your environment before starting the application."
     )
+
 app.secret_key = secret_key
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
@@ -133,14 +135,31 @@ def claim(cid):
 def new_claim():
     merchant = request.form.get("merchant", "").strip()
     note = request.form.get("note", "")
+
+    # BR-01: Accept standard decimal notation only,
+    # with a maximum of two decimal places.
+    amount_raw = request.form.get("amount", "")
+
+    if not re.fullmatch(r"[0-9]+(?:\.[0-9]{1,2})?", amount_raw):
+        abort(
+            400,
+            description=(
+                "Amount must use standard decimal notation "
+                "with up to two decimal places."
+            ),
+        )
+
     try:
-        amount = Decimal(request.form.get("amount", ""))
+        amount = Decimal(amount_raw)
     except InvalidOperation:
         abort(400, description="Amount must be a valid number.")
-    if not merchant or len(merchant) > 120 or len(note) > 2000:
-        abort(400, description="Invalid merchant or note length.")
+
     if not amount.is_finite() or amount <= 0:
         abort(400, description="Amount must be greater than zero.")
+
+    # BR-02 and BR-03: Validate merchant and note.
+    if not merchant or len(merchant) > 120 or len(note) > 2000:
+        abort(400, description="Invalid merchant or note length.")
 
     db().execute(
         "INSERT INTO claims (user_id, merchant, amount, note, status) "
